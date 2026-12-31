@@ -196,4 +196,9 @@ function leeSemana(h,hoy,desde){h=String(h||"");for(let i=0;i<2&&/%[0-9a-f]{2}/i
  // Si el atajo lee menos días de pasos, el más viejo llega a medias: ese no se usa
  const T=m[1].split(";").map(r=>r.trim().split("_")).filter(q=>q.length===10),co=T.map(q=>n(q[1])||n(q[2])||n(q[3])),ul=co.reduce((a,x,i)=>x?i:a,-1);if(ul>0&&ul<T.length-1){const q=T[ul][0],f=q.slice(0,4)+"-"+q.slice(4,6)+"-"+q.slice(6,8);if(D[f])delete D[f].v.pasos}
  if(!Object.keys(D).length)return null;for(const c of m[2]?leeCardio(m[2]):[])if(c.f&&D[c.f])D[c.f].cardio.push({t:c.t,m:c.m,de:c.de});return D}
-if(typeof module!=="undefined")module.exports={FIJA,usaRutina,deRutina,nomS,diaS,claveS,mismo,leeCampo,restaSemana,restaPasos,promPasos,LIMITE,leeSemana,horaC,leeCardio,duraC,uneCardio,huella,leeSalud,filaDia,leeStrong,aLb,plan,filasSesion,RUT,fechaDe,diaDe,lunes,add,norm};
+// El atajo manda tus últimas 40 sesiones del reloj, de cualquier fecha. De aquí salen las de cardio de los días que no trae la última semana (D).
+// Si la lista llegó llena, el día más viejo puede venir a medias: ese no se usa
+function cardioAntes(h,hoy,desde,D){h=String(h||"");for(let i=0;i<2&&/%[0-9a-f]{2}/i.test(h);i++)try{h=decodeURIComponent(h)}catch{break}const m=/salud7-[^]*?-k-([^]*)$/i.exec(h),R={};if(!m)return R;
+ const F=m[1].split(/[;\n]+/).map(l=>l.split("|")).filter(p=>p.length>=3).map(p=>(horaC(p[1])||[""])[0]).filter(Boolean),corte=F.length>=40?F.reduce((a,f)=>f<a?f:a):"";
+ for(const c of leeCardio(m[1]))if(c.f&&c.f>=desde&&c.f<=hoy&&c.f!==corte&&!(D||{})[c.f])(R[c.f]=R[c.f]||[]).push({t:c.t,m:c.m,de:c.de});return R}
+if(typeof module!=="undefined")module.exports={cardioAntes,FIJA,usaRutina,deRutina,nomS,diaS,claveS,mismo,leeCampo,restaSemana,restaPasos,promPasos,LIMITE,leeSemana,horaC,leeCardio,duraC,uneCardio,huella,leeSalud,filaDia,leeStrong,aLb,plan,filasSesion,RUT,fechaDe,diaDe,lunes,add,norm};
