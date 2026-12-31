@@ -1,6 +1,6 @@
 // Une las tres apps: lee lo que Registro guarda en este mismo navegador. Todo se queda en el dispositivo.
 const ENLACE=(()=>{const K="registro-jesus",CN={"t bar row": "[S] Chest-Supported T-Bar Row", "lat pulldown cable": "[A] Medium-Grip Pronated Lat Pulldown", "press palloff": "[A] Progressive Pallof Press", "cable crunch": "[S] Cable Crunch", "lateral raise machine": "[S] Lateral Raise Machine", "incline curl dumbbell": "[S] Incline Dumbbell Curl", "bulgarian split squat": "[A] Bulgarian Split Squat (Medium Stance)", "leg extension machine": "[S] Machine Leg Extension", "seated leg curl machine": "[S] Seated Leg Curl", "hip adductor machine": "[S] Hip Adduction Machine", "calf press on leg press": "[S] Leg Press Calf Raise", "knee raise captain s chair": "[A] Hanging Knee Raise with Posterior Pelvic Tilt", "chest press machine": "[S] Converging Machine Chest Press", "incline bench press dumbbell": "[A] Incline Dumbbell Press", "pec deck machine": "[S] Pec Deck", "reverse fly machine": "[S] Reverse Pec Deck", "pullover en cable": "[A] Cable Pullover", "triceps extension cable": "[S] Rope Overhead Triceps Extension", "romanian deadlift barbell": "[S] Romanian Deadlift", "lying leg curl machine": "[A] Lying Leg Curl", "calf press on seated leg press": "[S] Seated Leg Press Calf Raise", "lat pulldown single arm": "[S] Single-Arm Cable Pulldown to Hip", "iso lateral row machine": "[S] Single-Arm Chest-Supported Row to Hip", "ab wheel": "[A] Ab Wheel Rollout", "shoulder press plate loaded": "[S] Converging Machine Shoulder Press", "lateral raise cable": "[S] Behind-the-Back Cable Lateral Raise"},DN=["Pull", "Cuads", "Push", "Isquios", "Upper"];
-// Tu registro empieza aquí. Lo anterior se conserva, pero no se usa en promedios ni tendencias
+// Tu registro de peso, comida, pasos y sueño empieza aquí. Los entrenamientos y el cardio cuentan siempre en la fecha en que los hiciste, aunque sean de antes
 const inicio="2026-12-28";
 const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim(),ini=s=>String(s).replace(/^\[[A-Z]\]\s*/,"");
 const lee=()=>{try{const o=JSON.parse(localStorage.getItem(K)||"{}")||{};return{dias:o.dias||{},sesiones:o.sesiones||{}}}catch{return{dias:{},sesiones:{}}}};
@@ -19,15 +19,34 @@ const mismo=(a,b)=>norm(nom(a))===norm(nom(b));
 const DSEM=["","lunes","martes","miércoles","jueves","viernes","sábado","domingo"],nomDia=(L,i)=>L.some((d,k)=>k!==i&&norm(d.n)===norm(L[i].n))?`${L[i].n} (${DSEM[L[i].w]||i+1})`:String(L[i].n);
 const rutina=()=>{try{const u=Object.entries(JSON.parse(localStorage.getItem("rutinas-jesus")).R||{}).filter(([,r])=>r&&r.uso&&Array.isArray(r.dias)).sort((a,b)=>(b[1].mod||0)-(a[1].mod||0)||(a[0]<b[0]?-1:1))[0];if(!u)return null;
  const A=u[1].dias,L=A.map((d,i)=>({w:+d.w,n:nomDia(A,i),e:Array.isArray(d.e)?d.e:[]})).filter(d=>d.e.length&&d.w>=1&&d.w<=7);return L.length?{id:u[0],nombre:String(u[1].nombre||"Rutina"),dias:L}:null}catch{return null}};
+// Tu primera sesión guardada, para saber hasta dónde se puede ir hacia atrás en Progreso
+const primera=()=>{const s=ses()[0];return s&&s.fecha<inicio?s.fecha:inicio};
 const nomSes=s=>String(s.n||DN[s.d-1]||"Entrenamiento");
 // Días con las mismas claves que usa el resumen de nutrición
 const dias=hoy=>Object.entries(lee().dias).filter(([f,d])=>F.test(f)&&f<=hoy&&d).map(([f,d])=>[f,f<inicio?{cintura:d.cintura}:d]).map(([f,d])=>{const p=num(d.p),g=num(d.g),c=num(d.c);let k=num(d.kcal);if(!k&&(p!==null&&g!==null&&c!==null))k=Math.round(p*4+g*9+c*4);return{f,p:num(d.peso),c:num(d.cintura),pr:p,gr:g,ch:c,k,s:num(d.pasos),z:num(d.sueno)}}).sort((a,b)=>a.f<b.f?-1:1);
-const entrenos=hoy=>{const M=new Map();for(const s of ses()){if(s.fecha>hoy)continue;const e=M.get(s.fecha)||{f:s.fecha,n:0,x:[]};for(const x of s.ej){const L=sets(x);if(!L.length)continue;e.n+=L.length;e.x.push([nom(x).slice(0,60),Math.round(Math.max(...L.map(z=>z.w?z.w*(1+Math.min(z.r,20)/30):z.r))*10)/10])}if(e.n)M.set(s.fecha,e)}return[...M.values()]};
-// Sesiones desde el inicio, con cada serie: lo usa Rutinas para crear rutinas con tus datos
-const historia=hoy=>ses().filter(s=>s.fecha>=inicio&&s.fecha<=hoy).map(s=>({f:s.fecha,ej:s.ej.map(x=>({n:nom(x),sets:sets(x)})).filter(x=>x.sets.length)})).filter(s=>s.ej.length);
+const e1=z=>z.w?z.w*(1+Math.min(z.r,20)/30):z.r;
+// La historia de cada ejercicio: tu mejor serie de cada día, por fecha. Todo lo que compara fuerza sale de aquí.
+// Un dato muy lejos de los demás («1 × 1», o 2 lb donde usas 45) se guarda, pero no se compara: casi siempre es una serie sin medir o un error al escribir
+let PU=null,PUt=null;
+const puntos=()=>{let t="";try{t=localStorage.getItem(K)||""}catch{}if(PU&&t===PUt)return PU;PUt=t;const M=new Map();
+ for(const s of ses())for(const x of s.ej){const L=sets(x);if(!L.length)continue;const n=nom(x),k=norm(n),w=L.some(z=>z.w>0),z=(w?L.filter(z=>z.w>0):L).reduce((a,z)=>e1(z)>e1(a)?z:a),e=Math.round(e1(z)*10)/10,q=M.get(k)||M.set(k,{n,P:[]}).get(k),u=q.P.at(-1);
+  if(u&&u.f===s.fecha){u.sets.push(...L);if(w&&!u.w||w===u.w&&e>u.e)Object.assign(u,{e,z,w})}else q.P.push({f:s.fecha,e,z,w,sets:[...L]})}
+ // Se comparan días con el mismo tipo de carga que el último: con peso o sin peso
+ for(const q of M.values()){const w=q.P.at(-1).w,V=q.P.filter(p=>p.w===w).map(p=>p.e).sort((a,b)=>a-b),m=V[Math.floor(V.length/2)],[a,b]=w?[.4,2.5]:[.2,5];for(const p of q.P)p.raro=p.w!==w?"tipo":p.e<m*a||p.e>m*b?"lejos":""}
+ return PU=M};
+const raro=(f,x)=>{const q=puntos().get(norm(nom(x))),p=q&&q.P.find(p=>p.f===f);return!!p&&p.raro==="lejos"};
+// Si lo que vas a guardar queda muy lejos de lo que haces en ese ejercicio, devuelve tu serie habitual
+const habitual=x=>{const q=puntos().get(norm(nom(x))),L=sets(x);if(!q||!L.length)return null;const w=L.some(z=>z.w>0),P=q.P.filter(p=>!p.raro&&p.w===w).sort((a,b)=>a.e-b.e),m=P[Math.floor(P.length/2)],e=Math.max(...L.filter(z=>z.w>0===w).map(e1)),[a,b]=w?[.4,2.5]:[.2,5];return m&&(e<m.e*a||e>m.e*b)?m.z:null};
+// Cómo va un ejercicio: tu última sesión contra la primera de los últimos 28 días. Si en esos días solo hay una, contra la anterior, de hasta 90 días atrás
+const nD=f=>{const[a,b,c]=f.split("-").map(Number);return Date.UTC(a,b-1,c)/864e5};
+const compara=(P,hoy)=>{const H=nD(hoy),L=P.filter(p=>!p.raro&&p.f<=hoy),z=L.at(-1);if(!z)return{L,c:null};if(nD(z.f)<=H-29)return{L,c:null,viejo:true};const V=L.filter(p=>nD(p.f)>H-29),a=V.length>1?V[0]:L.at(-2);return a&&a.e&&nD(a.f)>H-91?{L,a,z,c:z.e/a.e-1}:{L,c:null}};
+const entrenos=hoy=>{const M=new Map();for(const s of ses()){if(s.fecha>hoy)continue;const n=s.ej.reduce((a,x)=>a+sets(x).length,0);if(!n)continue;const e=M.get(s.fecha)||{f:s.fecha,n:0,x:[]};e.n+=n;M.set(s.fecha,e)}
+ for(const q of puntos().values())for(const p of q.P)if(!p.raro&&M.has(p.f))M.get(p.f).x.push([q.n.slice(0,60),p.e]);return[...M.values()]};
+// Todas tus sesiones, con cada serie: lo usa Rutinas para contar tus series por músculo y crear rutinas con tus datos
+const historia=hoy=>ses().filter(s=>s.fecha<=hoy).map(s=>({f:s.fecha,ej:s.ej.map(x=>({n:nom(x),sets:sets(x),...(raro(s.fecha,x)?{raro:1}:{})})).filter(x=>x.sets.length)})).filter(s=>s.ej.length);
 // Tu objetivo en Nutrición
 const objetivo=()=>{try{return JSON.parse(localStorage.getItem("nutricion-jesus")).S.m.obj||""}catch{return""}};
-const ultima=(n,antes)=>{const q=norm(ini(n));for(const s of ses().reverse())if(!antes||s.fecha<antes)for(const x of s.ej)if(norm(nom(x))===q){const L=sets(x);if(L.length)return{f:s.fecha,sets:L}}return null};
+const ultima=(n,antes)=>{const q=norm(ini(n));for(const s of ses().reverse())if(!antes||s.fecha<antes)for(const x of s.ej)if(norm(nom(x))===q&&!raro(s.fecha,x)){const L=sets(x);if(L.length)return{f:s.fecha,sets:L}}return null};
 const reciente=()=>{const s=ses().at(-1);return s?{f:s.fecha,n:nomSes(s),ej:s.ej.length,se:s.ej.reduce((a,x)=>a+sets(x).length,0)}:null};
 // Cardio de la semana de lunes a domingo que contiene ese día
 const cardio=hoy=>{const D=lee().dias,[a,b,c]=hoy.split("-").map(Number),u=Date.UTC(a,b-1,c)/864e5,l=u-(u+3)%7;let n=0,m=0;for(let i=0;i<7;i++){const k=(D[new Date((l+i)*864e5).toISOString().slice(0,10)]||{}).cardio;if(Array.isArray(k))for(const x of k)if(num(x.m)>0){n++;m+=+x.m}}return{n,m}};
@@ -51,11 +70,10 @@ const ponDia=(f,v)=>{try{const o=JSON.parse(localStorage.getItem(K)||"{}")||{};o
 const cargas=()=>{try{return(JSON.parse(localStorage.getItem(K)).ajustes||{}).cargas||{}}catch{return{}}};
 // Récord: tu mejor serie de un ejercicio cuando supera a todas tus sesiones anteriores. Se comparan series con el mismo tipo de carga.
 // No cuentan las máquinas asistidas, donde más peso es más ayuda, ni un salto mayor a 60%, que casi siempre es un dato mal escrito
-const e1=z=>z.w?z.w*(1+Math.min(z.r,20)/30):z.r;
 function records(s,todas){const R=[];if(!s||!s.ej)return R;const A=todas.filter(o=>o.fecha<s.fecha&&o.ej.length);for(const x of s.ej){if(/assist|asistid/i.test(x.s+" "+nom(x)))continue;const w=x.sets.some(z=>z.w>0),L=x.sets.filter(z=>z.r>0&&(z.w>0)===w);if(!L.length)continue;
   const mejor=L=>L.reduce((a,z)=>!a||e1(z)>e1(a)?z:a,null),z=mejor(L),a=mejor(A.flatMap(o=>o.ej.filter(y=>mismo(y,x)).flatMap(y=>y.sets.filter(z=>z.r>0&&(z.w>0)===w))));if(!a)continue;const p=e1(z)/e1(a)-1;if(p>.002&&p<=.6)R.push({n:nom(x),z,a,p})}
  return R.sort((a,b)=>b.p-a.p)}
 // Lo que resume una sesión: series, volumen (peso por repeticiones) y la vez anterior que hiciste ese mismo día de tu rutina
 const volumenS=s=>Math.round(s.ej.reduce((a,x)=>a+sets(x).reduce((b,z)=>b+z.w*z.r,0),0));
 function cierre(s,todas){const n=norm(nomSes(s)),a=todas.filter(o=>o.fecha<s.fecha&&o.ej.length&&norm(nomSes(o))===n).sort((x,y)=>x.fecha<y.fecha?1:-1)[0];return{se:s.ej.reduce((k,x)=>k+sets(x).length,0),ej:s.ej.length,vol:volumenS(s),R:records(s,todas),a:a?{f:a.fecha,vol:volumenS(a)}:null}}
-return{antes,planes,e1,records,cierre,ses,ponDia,nom,mismo,conocido,rutina,nomDia,nomSes,cambiaSes,cargas,norm,historia,objetivo,K,EL,elegida,elige,inicio,metaPasos,ponMetaPasos,cardio,dias,entrenos,ultima,reciente,conectado,get icono(){return navigator.standalone===true&&!conectado()},oye}})();
+return{antes,planes,e1,puntos,raro,habitual,compara,primera,records,cierre,ses,ponDia,nom,mismo,conocido,rutina,nomDia,nomSes,cambiaSes,cargas,norm,historia,objetivo,K,EL,elegida,elige,inicio,metaPasos,ponMetaPasos,cardio,dias,entrenos,ultima,reciente,conectado,get icono(){return navigator.standalone===true&&!conectado()},oye}})();

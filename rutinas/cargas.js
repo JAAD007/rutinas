@@ -100,7 +100,9 @@ function leeStrong(t,o={}){const fix=o.fix!==false,u0=o.uni||"lb";t=t.replace(/^
    const uf=cU>=0&&f[cU]?(/kg/i.test(f[cU])?"kg":"lb"):uh,a=aLb(num(f[cW])||0,uf,fix),p=cP>=0?num(f[cP]):null;
    sets.push({fecha:fe,nombre:f[cN]||"Entrenamiento",ej:f[cE].trim(),w:a.w,fix:a.fix,r,rir:p?Math.max(0,10-p):null})}
   return agrupa(sets)}
- const sets=[],L=t.split("\n").map(x=>x.trim());let nombre=null,fecha=null,buf=[],ej=null;
+ const sets=[],L=t.split("\n").map(x=>x.trim());let nombre=null,fecha=null,buf=[],ej=null,ini=0;
+ // Un texto puede traer varios entrenamientos seguidos: cada uno empieza con su nombre y su fecha
+ const cierra=()=>{for(const s of sets.slice(ini)){s.nombre=nombre||"Entrenamiento";s.fecha=fecha||o.fecha}ini=sets.length};
  const re=/^(?:(?:set|serie)\s*)?([a-z]?\d*)\s*[:.)]\s*\+?\s*([\d.,]+)\s*(kg|lbs?)?\s*[×x*]\s*(\d+)(?:.*?@\s*([\d.,]+))?/i,rb=/^(?:set|serie)\s*(\d+)\s*[:.]\s*(\d+)\s*(?:reps?|repeticiones|rep\.)?\s*$/i;
  for(const l of L){if(!l){if(ej){ej=null;buf=[]}else buf.push("");continue}
   const m=l.match(re),b=!m&&l.match(rb);
@@ -112,17 +114,19 @@ function leeStrong(t,o={}){const fix=o.fix!==false,u0=o.uni||"lb";t=t.replace(/^
    continue}
   if(/^https?:/.test(l))continue;
   const f=fechaDe(l);if(!fecha&&f){fecha=f;continue}
+  if(f&&sets.length>ini&&/\d{1,2}:\d\d/.test(l)){const n=[...buf].reverse().find(Boolean);cierra();nombre=n||"Entrenamiento";fecha=f;ej=null;buf=[];continue}
   if(nombre===null){nombre=l;continue}
   if(ej){ej=null;buf=[]}buf.push(l)}
- return agrupa(sets.map(s=>({...s,nombre:nombre||"Entrenamiento",fecha:fecha||o.fecha})))}
+ cierra();return agrupa(sets)}
 // Última vez de un ejercicio antes de una fecha. ses: lista de sesiones guardadas.
-function ultima(ses,e,antes){let b=null;for(const s of ses){if(s.borrada||(antes&&s.fecha>=antes))continue;const x=s.ej.find(y=>mismo(y,e)&&y.sets.some(z=>z.r));if(x&&(!b||s.fecha>b.fecha))b={fecha:s.fecha,sets:x.sets.filter(z=>z.r),rir:x.rir}}return b}
+function ultima(ses,e,antes){let b=null;for(const s of ses){if(s.borrada||(antes&&s.fecha>=antes))continue;const x=s.ej.find(y=>mismo(y,e)&&y.sets.some(z=>z.r)&&!(HAYE&&ENLACE.raro(s.fecha,y)));if(x&&(!b||s.fecha>b.fecha))b={fecha:s.fecha,sets:x.sets.filter(z=>z.r),rir:x.rir}}return b}
 const PIERNA=/Leg|Squat|Deadlift|Calf|Adductor/;
 function plan(e,f,ses){
- if(f<NORMAL)return{n:2,r:e.r0,w:e.w0,rir:"3",por:"Semana de reinicio"};
+ // Un día anterior a tu rutina no tenía plan: se propone lo último que hiciste antes de esa fecha y, si no hay, tú escribes la carga
+ if(f<NORMAL){const u=ultima(ses,e,f),w=u?Math.max(...u.sets.map(s=>s.w||0)):null;return{n:e.n,r:u?Math.min(...u.sets.map(s=>s.r)):e.lo,w,rir:e.rir||"1-2",por:u?"Lo último que hiciste antes de ese día":"Escribe el peso que usaste"}}
  const sem=Math.floor((mk(f)-mk(NORMAL))/6048e5+.01),rir=e.rir==="2-3"||sem<1?"2-3":sem<2?"2":e.rir||"1-2";
  const u=ultima(ses,e,f);
- if(!u||u.fecha<NORMAL){const w=e.w1??(u?u.sets[0].w:null);return{n:e.n,r:e.lo,w,rir,por:w===null?"Encuentra la carga con ese RIR":"Primera semana completa"}}
+ if(!u||u.fecha<NORMAL){const w=e.w1??(u?u.sets[0].w:null);return{n:e.n,r:e.lo,w,rir,por:w===null?"Encuentra la carga con ese RIR":sem<1?"Primera semana completa":"La carga de tu rutina, para empezar"}}
  const w=Math.max(...u.sets.map(s=>s.w)),min=Math.min(...u.sets.map(s=>s.r)),inc=(e.pierna??(PIERNA.test(e.s)&&!/Raise/.test(e.s)))?10:5,full=u.sets.length>=e.n;
  if(w===0)return{n:e.n,r:Math.min(e.hi,min+1),w:0,rir,por:min>=e.hi?"Ya completas el rango: alarga el recorrido o baja más lento":"Busca 1 repetición más"};
  if(full&&min>=e.hi)return{n:e.n,r:e.lo,w:w+inc,rir,por:"Subes "+inc+" lb: completaste "+e.n+" × "+e.hi};

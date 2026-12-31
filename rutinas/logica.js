@@ -156,7 +156,7 @@ function normN(s){return String(s).toLowerCase().normalize("NFD").replace(/[\u03
 const nDia=f=>{const[a,m,d]=f.split("-").map(Number);return Math.round(Date.UTC(a,m-1,d)/864e5)};
 function historial(T,D,hoy,obj){const H=nDia(hoy),S=T.filter(s=>nDia(s.f)>H-42&&s.f<=hoy).sort((a,b)=>a.f<b.f?-1:1),R={n:S.length,dias:S.length?H-nDia(S[0].f)+1:0,carga:new Map(),vol:null,avanza:new Set(),estanca:new Set(),cambia:new Set(),baja:0,deficit:null,ritmo:null,sueno:null,fatiga:null,fuera:new Set()};
  const E=new Map(),V={},desde=Math.max(H-27,S.length?nDia(S[0].f):H);
- for(const s of S)for(const x of s.ej){const id=NOM.get(normN(x.n));if(!x.sets.length)continue;if(!id){R.fuera.add(String(x.n).slice(0,60));continue}const b=Math.max(...x.sets.map(z=>z.w?z.w*(1+Math.min(z.r,20)/30):z.r));(E.get(id)||E.set(id,[]).get(id)).push([nDia(s.f),b]);R.carga.set(id,{f:s.f,sets:x.sets});
+ for(const s of S)for(const x of s.ej){const id=NOM.get(normN(x.n));if(!x.sets.length)continue;if(!id){R.fuera.add(String(x.n).slice(0,60));continue}const b=Math.max(...x.sets.map(z=>z.w?z.w*(1+Math.min(z.r,20)/30):z.r));if(!x.raro){(E.get(id)||E.set(id,[]).get(id)).push([nDia(s.f),b]);R.carga.set(id,{f:s.f,sets:x.sets})}
   if(nDia(s.f)>=desde){const e=EJ.get(id);V[e.m]=(V[e.m]||0)+x.sets.length;for(const k of e.sec)V[k]=(V[k]||0)+x.sets.length/2}}
  const sem=(H-desde+1)/7;if(R.dias>=21&&S.length>=6){R.vol={};for(const m in V)R.vol[m]=V[m]/sem}
  // Progreso: tus dos últimas sesiones del ejercicio contra las dos primeras, con 4 sesiones y 3 semanas como mínimo
