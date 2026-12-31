@@ -1,0 +1,4 @@
+Imágenes de esta carpeta
+Open Exercises Dataset (https://github.com/laurentwu/open-exercises-dataset) by Laurent Wu, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)
+Cambios: se recortaron, se aclaró el fondo y se volvieron a comprimir.
+Las que empiezan con «a» y un número se adaptaron combinando figuras del mismo autor y agregando el aparato o el detalle que pide el ejercicio.

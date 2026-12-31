@@ -1,0 +1,70 @@
+{
+ "id": "../registro/",
+ "name": "Rutinas Jesús",
+ "short_name": "Rutinas Jesús",
+ "description": "Entrenamiento, comida y progreso",
+ "lang": "es-MX",
+ "start_url": "../registro/",
+ "scope": "../",
+ "display": "standalone",
+ "background_color": "#0d0d0c",
+ "theme_color": "#0d0d0c",
+ "icons": [
+  {
+   "src": "mancuerna-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "mancuerna-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "maskable"
+  },
+  {
+   "src": "mancuerna-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "mancuerna-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Entrenar",
+   "url": "../rutinas/",
+   "icons": [
+    {
+     "src": "mancuerna-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
+  {
+   "name": "Pegar de Strong",
+   "url": "../registro/#strong",
+   "icons": [
+    {
+     "src": "mancuerna-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  },
+  {
+   "name": "Progreso",
+   "url": "../registro/#progreso",
+   "icons": [
+    {
+     "src": "mancuerna-192.png",
+     "sizes": "192x192"
+    }
+   ]
+  }
+ ]
+}
