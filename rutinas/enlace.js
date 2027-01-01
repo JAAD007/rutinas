@@ -49,7 +49,7 @@ const objetivo=()=>{try{return JSON.parse(localStorage.getItem("nutricion-jesus"
 const ultima=(n,antes)=>{const q=norm(ini(n));for(const s of ses().reverse())if(!antes||s.fecha<antes)for(const x of s.ej)if(norm(nom(x))===q&&!raro(s.fecha,x)){const L=sets(x);if(L.length)return{f:s.fecha,sets:L}}return null};
 const reciente=()=>{const s=ses().at(-1);return s?{f:s.fecha,n:nomSes(s),ej:s.ej.length,se:s.ej.reduce((a,x)=>a+sets(x).length,0)}:null};
 // Una sesión de cardio cuenta desde estos minutos. Las más cortas se guardan, pero no suman
-const minCardio=10;
+const minCardio=15;
 // Días en que no abre el gym: no cuentan como falta. Si aun así guardaste un entreno ese día, manda el entreno
 let CE=null,CEt=null;
 const marcados=()=>{let L;try{L=JSON.parse(localStorage.getItem(K)).ajustes.metas.ng}catch{}return[...new Set((Array.isArray(L)?L:[]).filter(f=>F.test(f)))].sort()};
