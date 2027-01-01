@@ -48,8 +48,14 @@ const historia=hoy=>ses().filter(s=>s.fecha<=hoy).map(s=>({f:s.fecha,ej:s.ej.map
 const objetivo=()=>{try{return JSON.parse(localStorage.getItem("nutricion-jesus")).S.m.obj||""}catch{return""}};
 const ultima=(n,antes)=>{const q=norm(ini(n));for(const s of ses().reverse())if(!antes||s.fecha<antes)for(const x of s.ej)if(norm(nom(x))===q&&!raro(s.fecha,x)){const L=sets(x);if(L.length)return{f:s.fecha,sets:L}}return null};
 const reciente=()=>{const s=ses().at(-1);return s?{f:s.fecha,n:nomSes(s),ej:s.ej.length,se:s.ej.reduce((a,x)=>a+sets(x).length,0)}:null};
+// Una sesión de cardio cuenta desde estos minutos. Las más cortas se guardan, pero no suman
+const minCardio=10;
+// Días en que no abre el gym: no cuentan como falta. Si aun así guardaste un entreno ese día, manda el entreno
+let CE=null,CEt=null;
+const marcados=()=>{let L;try{L=JSON.parse(localStorage.getItem(K)).ajustes.metas.ng}catch{}return[...new Set((Array.isArray(L)?L:[]).filter(f=>F.test(f)))].sort()};
+const cerrado=f=>{let t="";try{t=localStorage.getItem(K)||""}catch{}if(!CE||t!==CEt){CEt=t;CE=new Set(marcados());if(CE.size)for(const s of ses())CE.delete(s.fecha)}return CE.has(f)};
 // Cardio de la semana de lunes a domingo que contiene ese día
-const cardio=hoy=>{const D=lee().dias,[a,b,c]=hoy.split("-").map(Number),u=Date.UTC(a,b-1,c)/864e5,l=u-(u+3)%7;let n=0,m=0;for(let i=0;i<7;i++){const k=(D[new Date((l+i)*864e5).toISOString().slice(0,10)]||{}).cardio;if(Array.isArray(k))for(const x of k)if(num(x.m)>0){n++;m+=+x.m}}return{n,m}};
+const cardio=hoy=>{const D=lee().dias,[a,b,c]=hoy.split("-").map(Number),u=Date.UTC(a,b-1,c)/864e5,l=u-(u+3)%7;let n=0,m=0;for(let i=0;i<7;i++){const k=(D[new Date((l+i)*864e5).toISOString().slice(0,10)]||{}).cardio;if(Array.isArray(k))for(const x of k)if(num(x.m)>=minCardio){n++;m+=+x.m}}return{n,m}};
 // En el iPhone, una app web de la pantalla de inicio guarda aparte de Safari: sin sincronizar, ahí no llega lo del atajo
 // Tu meta de pasos es una sola: la que escribes en Registro, en Mis metas
 const metaPasos=()=>{try{const v=+JSON.parse(localStorage.getItem(K)).ajustes.metas.pasos;return v>=1000&&v<=50000?v:null}catch{return null}};
@@ -76,4 +82,4 @@ function records(s,todas){const R=[];if(!s||!s.ej)return R;const A=todas.filter(
 // Lo que resume una sesión: series, volumen (peso por repeticiones) y la vez anterior que hiciste ese mismo día de tu rutina
 const volumenS=s=>Math.round(s.ej.reduce((a,x)=>a+sets(x).reduce((b,z)=>b+z.w*z.r,0),0));
 function cierre(s,todas){const n=norm(nomSes(s)),a=todas.filter(o=>o.fecha<s.fecha&&o.ej.length&&norm(nomSes(o))===n).sort((x,y)=>x.fecha<y.fecha?1:-1)[0];return{se:s.ej.reduce((k,x)=>k+sets(x).length,0),ej:s.ej.length,vol:volumenS(s),R:records(s,todas),a:a?{f:a.fecha,vol:volumenS(a)}:null}}
-return{antes,planes,e1,puntos,raro,habitual,compara,primera,records,cierre,ses,ponDia,nom,mismo,conocido,rutina,nomDia,nomSes,cambiaSes,cargas,norm,historia,objetivo,K,EL,elegida,elige,inicio,metaPasos,ponMetaPasos,cardio,dias,entrenos,ultima,reciente,conectado,get icono(){return navigator.standalone===true&&!conectado()},oye}})();
+return{minCardio,marcados,cerrado,antes,planes,e1,puntos,raro,habitual,compara,primera,records,cierre,ses,ponDia,nom,mismo,conocido,rutina,nomDia,nomSes,cambiaSes,cargas,norm,historia,objetivo,K,EL,elegida,elige,inicio,metaPasos,ponMetaPasos,cardio,dias,entrenos,ultima,reciente,conectado,get icono(){return navigator.standalone===true&&!conectado()},oye}})();

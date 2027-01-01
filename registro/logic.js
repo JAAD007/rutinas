@@ -48,7 +48,7 @@ const add=(s,n)=>{const d=mk(s);d.setDate(d.getDate()+n);return iso(d)};
 const lunes=s=>add(s,-((mk(s).getDay()+6)%7));
 const num=v=>{if(v==null)return null;v=String(v).trim().replace(/\s/g,"");if(!v)return null;
  if(/,\d{3}\./.test(v))v=v.replace(/,/g,"");else v=v.replace(",",".");const n=Number(v);return Number.isFinite(n)?n:null};
-const diaDe=f=>f<ARRANQUE?0:(RUT.find(r=>r.w===(mk(f).getDay()||7))||{d:0}).d;
+const diaDe=f=>f<ARRANQUE||HAYE&&ENLACE.cerrado(f)?0:(RUT.find(r=>r.w===(mk(f).getDay()||7))||{d:0}).d;
 const norm=s=>String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();
 const TODOS=new Map(FIJA.flatMap(r=>r.ej.map(e=>[norm(e.s),e])));
 const HAYE=typeof ENLACE!=="undefined",nomE=x=>HAYE?ENLACE.nom(x):x.s,mismo=(a,b)=>norm(nomE(a))===norm(nomE(b));
