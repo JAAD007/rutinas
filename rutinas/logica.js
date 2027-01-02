@@ -121,6 +121,8 @@ function ajusta(r,o,usados){const P=(o.pri||[]).flatMap(musPri),todos=new Set((o
 
 // Qué tan cerca del fallo. Avanzado deja 0-1 en aislamiento con máquina, polea o mancuerna (con barra se guarda 1-2); con fatiga o en principiantes se guarda más.
 const rirDe=(o,k,x)=>o.nivel==="nuevo"||k==="IB"||/Bulgarian|Ab Wheel/.test(x.n)?"2-3":o.nivel==="alto"&&!PAT[k][2]&&!(o.h&&o.h.fatiga)&&!/Barbell|Sissy|Hanging/.test(x.n)?"0-1":"1-2";
+// Esfuerzo que sube en cada serie, como lo planea Jesús: los pesados terminan a 1 del fallo y los de aislamiento al fallo
+const riDe=(e,n)=>{const c=e.sec.length>0&&!["Hombro lateral","Hombro posterior","Recto abdominal","Pantorrillas","Bíceps","Glúteo mayor"].includes(e.m),L=c?[3,2,1]:[1,0,0];return n<3?L.slice(1,1+n):n===3?L:[L[0],...Array(n-2).fill(L[1]),L[2]]};
 // o: {dias,obj,nivel,min,pri:[],lugar:"gym"|"manc",mios:Set,h:historial o null}
 function arma(o,usados){const nuevo=o.nivel==="nuevo",exp=o.nivel==="alto"&&!(o.h&&(o.h.deficit||o.h.fatiga)),pm=new Set((o.pri||[]).flatMap(p=>PRI[p].slice(1)));
  const D=PLANT[o.dias].map(([w,n,s])=>({w,n,k:s.split(" ").map(x=>[x.slice(0,2),+x[2]])}));
@@ -147,7 +149,7 @@ function crea(o){let us=new Map(),R=arma(o,us);const pm=new Set((o.pri||[]).flat
  const dias=R.dias;
  // Lo prioritario va al inicio; abdomen y pantorrillas no, para no cansar el tronco antes de lo pesado
  ["Recto abdominal","Oblicuos","Pantorrillas"].forEach(m=>pm.delete(m));
- dias.forEach(d=>{if(pm.size&&o.obj!=="fuerza")d.e=[...d.e.filter(x=>pm.has(EJ.get(x.id).m)),...d.e.filter(x=>!pm.has(EJ.get(x.id).m))];d.e.forEach(x=>{delete x._r;x.c=cargaDe(x,o)})});
+ dias.forEach(d=>{if(pm.size&&o.obj!=="fuerza")d.e=[...d.e.filter(x=>pm.has(EJ.get(x.id).m)),...d.e.filter(x=>!pm.has(EJ.get(x.id).m))];d.e.forEach(x=>{delete x._r;x.c=cargaDe(x,o);if(o.ri)x.ri=riDe(EJ.get(x.id),x.s)})});if(o.w&&o.w.length===dias.length)dias.forEach((d,i)=>d.w=o.w[i]);
  return{nombre:o.nombre||`${OBJ[o.obj]} · ${o.dias} días`,obj:o.obj,min:o.min,nota:"",pri:[...(o.pri||[])],dias,por:porque(o,{dias})}}
 
 // Lo que dicen tus entrenamientos, pesajes y sueño. T: [{f,ej:[{n,sets:[{w,r}]}]}] · D: días de Registro · obj: tu objetivo en Nutrición
@@ -190,15 +192,26 @@ function porque(o,r){const L=[],h=o.h,f=parteMeta(o),menos=o.nivel==="nuevo"?"la
   if(h.fatiga&&o.obj!=="mantener")L.push((h.fatiga==="sueno"?`Duermes ${kg1(h.sueno)} horas en promedio`:"Tu fuerza viene bajando en varios ejercicios")+`, así que ${menos}. Es un criterio práctico.`)}
  return L}
 
+// Ejercicios parecidos a uno: primero el mismo movimiento, los mejor evaluados y los que ya conoces.
+// o: {ya: los que ya están ese día, hechos: id → tu última serie, manc: solo mancuernas}
+function sugiere(e,o={}){const ya=o.ya||new Set(),H=o.hechos||new Map();
+ return[...EJ.values()].filter(x=>x.id!==e.id&&x.m===e.m&&!ya.has(x.id)&&(!o.manc||x.manc)).map((x,i)=>({x,i,v:(x.p===e.p?4:0)+({S:3,A:2,B:0})[x.t]+(H.has(x.id)?2.5:0)-(RARO.test(x.n)?1.6:0)})).sort((a,b)=>b.v-a.v||a.i-b.i).slice(0,o.n||3).map(({x})=>({id:x.id,por:x.p===e.p?"Mismo movimiento":"Mismo músculo, otro ángulo"}))}
+const RARO=/Single-|Assisted|\(Meters\)|\(Seconds\)|Cyclist|Lu Raise|Nordic|Sissy|Spanish|Step-Up|45° Hip/;
+// Qué le falta a un día: un ejercicio por cada músculo corto de series en la semana, si va con ese día. Torso con torso, pierna con pierna
+const ZPIE=new Set(["Cuádriceps","Isquiosurales","Glúteo mayor","Pantorrillas"]);
+function falta(r,k,o={}){const d=r.dias[k],V=new Map(volumen(r).map(v=>[v.m,v.t])),G=new Map(guiaPri(r).map(g=>[g.m,g])),M=d.e.map(x=>EJ.get(x.id).m),pie=M.filter(m=>ZPIE.has(m)).length,tor=M.filter(m=>!ZPIE.has(m)&&m!=="Recto abdominal").length,va=m=>!M.length||m==="Recto abdominal"||/^Cuerpo|full/i.test(d.n)||(ZPIE.has(m)?pie>=tor:tor>=pie),ya=new Set(d.e.map(x=>x.id)),H=o.hechos||new Map();
+ return[...PRIN,...SEGU].filter(va).map(m=>{const t=V.get(m)||0,g=G.get(m),f=g&&g.falta?g.falta:Math.ceil(pisoDe(m,r.obj)-t);return{m,f,g:!!(g&&g.falta),t}}).filter(x=>x.f>0).sort((a,b)=>b.g-a.g||b.f-a.f).slice(0,o.n||3).map(({m,f,g})=>{const P=new Set(d.e.map(x=>EJ.get(x.id).p)),x=[...EJ.values()].filter(x=>x.m===m&&!ya.has(x.id)&&(!o.manc||x.manc)).map((x,i)=>({x,i,v:({S:3,A:2,B:0})[x.t]+(H.has(x.id)?2.5:0)-(P.has(x.p)?3:0)-(RARO.test(x.n)?1.6:0)})).sort((a,b)=>b.v-a.v||a.i-b.i)[0];return x&&{id:x.x.id,m,f,por:`${g?"Tu prioridad, ":""}${g?m.toLowerCase():m}: ${f===1?"falta 1 serie":`faltan ${f} series`} por semana`}}).filter(Boolean)}
+
 const cargaTxt=c=>!c?"busca la carga":c==="Por encontrar"?"busca la carga":"empieza con "+(c==="Peso corporal"?"peso corporal":c);
 const repsTxt=x=>x.r[0]===x.r[1]?String(x.r[0]):x.r[0]+"-"+x.r[1];
+const rirTxt=x=>Array.isArray(x.ri)&&x.ri.length?(L=>L.every(v=>v===L[0])?String(L[0]):L.join(", "))(Array.from({length:x.s},(_,k)=>x.ri[k]??x.ri.at(-1))):x.rir;
 const descTxt=s=>s<120?s+" s":s%60?(Math.floor(s/60)+" min "+s%60+" s"):s/60+" min";
 
-function texto(r){return r.nombre+"\n"+r.dias.map(d=>`\n${SEM[d.w]} · ${d.n}\n`+d.e.map((x,i)=>`${i+1}. ${EJ.get(x.id).n}: ${x.s} × ${repsTxt(x)}, RIR ${x.rir}, descanso ${descTxt(x.d)}${x.c&&x.c!=="Por encontrar"?", "+x.c:""}`).join("\n")).join("\n")}
+function texto(r){return r.nombre+"\n"+r.dias.map(d=>`\n${SEM[d.w]} · ${d.n}\n`+d.e.map((x,i)=>`${i+1}. ${EJ.get(x.id).n}: ${x.s} × ${repsTxt(x)}, RIR ${rirTxt(x)}, descanso ${descTxt(x.d)}${x.c&&x.c!=="Por encontrar"?", "+x.c:""}`).join("\n")).join("\n")}
 
 // 42 filas (6 días × 7 lugares) de las columnas E a L de S1 RUTINAS. Un 8.º ejercicio pasa a un día libre como misma visita.
 function bloque(r){const B=[];for(const d of r.dias){const n=`${SEM[d.w].toUpperCase()} · ${d.n.toUpperCase()}`;for(let i=0;i<Math.max(1,d.e.length);i+=7)B.push([i?n+" (continúa: misma visita)":n,d.e.slice(i,i+7)])}
  if(B.length>6)return null;const F=[];
  for(let i=0;i<6;i++)for(let j=0;j<7;j++){const b=B[i],x=b&&b[1][j];if(!x){F.push(["","","","","","","",""]);continue}const e=EJ.get(x.id);F.push([b[0],e.m,e.p,`[${e.t}] ${e.n}`,String(x.s),"'"+x.rir,x.d+" s",`${repsTxt(x)} reps · ${cargaTxt(x.c)}`])}
  return F}
-if(typeof module!=="undefined")module.exports={historial,metaVol,pisoDe,PRIN,SEGU,cargaDe,porque,guiaPri,metaDe,musPri,LIM,respaldo,nivelVol,BASE,EJ,PLANT,PAT,OBJ,PRI,crea,volumen,minutos,series,avisos,bloque,texto,lectura};
+if(typeof module!=="undefined")module.exports={historial,metaVol,pisoDe,PRIN,SEGU,cargaDe,porque,guiaPri,metaDe,musPri,LIM,respaldo,nivelVol,BASE,EJ,PLANT,PAT,OBJ,PRI,crea,volumen,minutos,series,avisos,bloque,texto,lectura,sugiere,falta,riDe};

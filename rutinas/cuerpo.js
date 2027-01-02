@@ -18,7 +18,7 @@ const E=[["Cuello","M1,49L9,50L10,59L1,62Z"],["Trapecio","M1,64L11,62C18,68 30,7
 ["Antebrazo","M59,157C63,157 68,154 71,149C76,161 81,178 83,198L75,201C71,187 64,172 59,157Z"],["Isquiosurales","M5,244C16,249 32,247 42,239C43,257 40,277 36,296C29,301 20,301 13,297C11,279 7,261 5,244Z"],
 ["Pantorrillas","M12,304C20,309 29,309 36,304C39,322 38,338 33,354C28,363 18,363 13,354C9,338 10,320 12,304Z"]];
 const lin="M0,122V214M2,141H21M2,160H21M2,180H19";
-const fig=(M,x,n,sel,acc,extra)=>{const mitad=`<path class="sil" d="${SIL}"/>`+M.map(([m,d])=>`<path class="mus${m===sel?" sel":""}" data-a="${acc}" data-v="${m}" d="${d}"><title>${m}</title></path>`).join("");
+const fig=(M,x,n,sel,acc,extra)=>{const mitad=`<path class="sil" d="${SIL}"/>`+M.map(([m,d])=>`<path class="mus${[].concat(sel).includes(m)?" sel":""}" data-a="${acc}" data-v="${m}" d="${d}"><title>${m}</title></path>`).join("");
  return`<g transform="translate(${x} 4)"><g>${mitad}</g><g transform="scale(-1 1)">${mitad}</g>${extra?`<path class="lin" d="${extra}"/><path class="lin" transform="scale(-1 1)" d="${extra}"/>`:""}<text x="0" y="440" text-anchor="middle">${n}</text></g>`};
 // Miniaturas: el mismo cuerpo, acercado a la zona y con el músculo marcado. La silueta se dibuja una vez y cada miniatura la reutiliza
 const base=()=>`<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>${[["cuF",F],["cuE",E]].map(([id,M])=>{const h=`<path class="ms" d="${SIL}"/><path class="mm" d="${M.map(x=>x[1]).join("")}"/>`;return`<g id="${id}"><g>${h}</g><g transform="scale(-1 1)">${h}</g></g>`}).join("")}</defs></svg>`;
