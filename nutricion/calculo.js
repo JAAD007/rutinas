@@ -93,4 +93,15 @@ function revisa(s,r,q){const L=[],d=s.d,mas=(k,t,v,e,x,f,a)=>L.push({k,t,v,e,x,f
  mas("mov","Sueño",d.sueno+" horas",d.sueno>=7?"ok":"ojo","7 horas o más",["ned"],d.sueno>=7?"":"En déficit, dormir poco hizo perder más músculo y menos grasa.");return L}
 const fibra=k=>Math.round(14*k/1000),agua=d=>d.sexo==="H"?2.5:2;
 
-if(typeof module!=="undefined")module.exports={BASE,calcula,macros,reparto,revisa,proyecta,pesoSug,grasa,basal,oficial,densidad,gall,receta,gastoReal,fibra,DOI,TRAB,META,PRE,RANGO,falta};
+/* ---------- equivalentes ---------- */
+// Lo que aporta 1 equivalente: kcal, proteína, grasa y carbohidratos. Sistema Mexicano de Alimentos Equivalentes
+const EQ={ve:["Verdura",25,2,0,4],fr:["Fruta",60,0,0,15],ce:["Cereal",70,2,0,15],pb:["POA muy bajo en grasa",40,7,1,0],pm:["POA moderado en grasa",75,7,5,0],gr:["Grasa",45,0,5,0],le:["Leche descremada",95,9,2,12],lg:["Leguminosa",120,8,1,20]};
+const TIE=["Café","Desayuno","Comida","Antes de entrenar","Cena"];
+const sumaEq=o=>{const t=[0,0,0];for(const k in o)for(let i=0;i<3;i++)t[i]+=EQ[k][i+2]*o[k];return{p:t[0],g:t[1],c:t[2],k:4*t[0]+9*t[1]+4*t[2]}};
+// Reparte tus macros en equivalentes enteros. Verdura, fruta, leche y huevo son la base; cereal, POA y grasa cierran las cuentas
+function equivale(q){const ve=5,le=1,fr=q.c<110?1:q.c<260?2:3,ent=x=>Math.max(0,Math.round(x)),ce=Math.max(1,ent((q.c-4*ve-15*fr-12)/15));let pm=3,pb,gr;
+ for(;;pm--){pb=ent((q.p-2*ve-9-2*ce-7*pm)/7);gr=ent((q.g-2-5*pm-pb)/5);if(gr>=2||!pm)break}
+ // Por tiempo: POA parejo entre las tres comidas, y el cereal un poco más cerca del entrenamiento
+ const T=pb+pm,a=Math.ceil(T/3),b=Math.ceil((T-a)/2),d=T-a-b,hd=Math.min(pm,d),x=Math.ceil(ce/3),y=Math.ceil((ce-x)/2),g1=gr>7?2:gr>2?1:0,g2=Math.ceil((gr-g1)/2),lim=o=>Object.fromEntries(Object.entries(o).filter(([,n])=>n>0));
+ return{t:{ve,fr,ce,pb,pm,gr,le},m:[lim({le}),lim({ce:ce-x-y,pm:hd,pb:d-hd,gr:g1}),lim({ve:3,ce:y,pm:pm-hd,pb:a-(pm-hd),gr:g2}),lim({fr}),lim({ve:2,ce:x,pb:b,gr:gr-g1-g2})]}}
+if(typeof module!=="undefined")module.exports={EQ,TIE,sumaEq,equivale,BASE,calcula,macros,reparto,revisa,proyecta,pesoSug,grasa,basal,oficial,densidad,gall,receta,gastoReal,fibra,DOI,TRAB,META,PRE,RANGO,falta};
