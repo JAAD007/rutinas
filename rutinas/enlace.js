@@ -7,8 +7,12 @@ const NC=new Map(),norm=s=>{s=String(s);let v=NC.get(s);if(v===undefined){v=s.to
 let OB={},OBt=null;const todo=()=>{let t="";try{t=localStorage.getItem(K)||""}catch{}if(t!==OBt){OBt=t;try{OB=JSON.parse(t||"{}")||{}}catch{OB={}}}return OB},lee=()=>{const o=todo();return{dias:o.dias||{},sesiones:o.sesiones||{}}};
 const F=/^\d{4}-\d\d-\d\d$/,num=v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(+v)?+v:null;
 let SE=null,SEt=null;const ses=()=>{let t="";try{t=localStorage.getItem(K)||""}catch{}if(!SE||t!==SEt){SEt=t;SE=Object.values(lee().sesiones).filter(s=>s&&!s.borrada&&F.test(s.fecha)&&Array.isArray(s.ej)&&s.ej.length).sort((a,b)=>a.fecha<b.fecha?-1:1)}return SE.slice()};
-// i: cuántas repeticiones te quedaban en esa serie (RIR), si lo marcaste
-const sets=x=>(Array.isArray(x.sets)?x.sets:[]).map(z=>({w:num(z.w)||0,r:num(z.r)||0,...(num(z.i)===null?{}:{i:num(z.i)})})).filter(z=>z.r>0);
+// i: cuántas repeticiones te quedaban en esa serie (RIR), si lo marcaste · f: llegaste al fallo · ds: drop sets pegados a esa serie.
+// Los drop sets suman volumen, pero no son series aparte. El calentamiento va en x.cal y no cuenta para nada
+const chicas=L=>(Array.isArray(L)?L:[]).map(z=>({w:num((z||{}).w)||0,r:num((z||{}).r)||0})).filter(z=>z.r>0).slice(0,8),cal=x=>chicas(x.cal);
+const sets=x=>(Array.isArray(x.sets)?x.sets:[]).map(z=>{const D=chicas(z.ds);return{w:num(z.w)||0,r:num(z.r)||0,...(num(z.i)===null?{}:{i:num(z.i)}),...(z.f?{f:1}:{}),...(D.length?{ds:D}:{})}}).filter(z=>z.r>0);
+// «F» si fue al fallo y los drop sets que siguieron, para escribirlo junto a la serie
+const marcaS=(z,por="×")=>(z.f?" F":"")+chicas(z.ds).map(d=>" + "+(d.w?d.w.toLocaleString("es-MX")+por:"")+d.r).join("");
 // Un ejercicio es el mismo venga de Strong o de Rutinas. x.e guarda con cuál lo enlazaste al traerlo; "" es que no está en la lista.
 // Los enlaces viajan dentro de cada sesión, así llegan a todos tus aparatos
 let LK={},LKt=null;
@@ -31,8 +35,8 @@ const e1=z=>z.w?z.w*(1+Math.min(z.r,20)/30):z.r;
 // Un dato muy lejos de los demás («1 × 1», o 2 lb donde usas 45) se guarda, pero no se compara: casi siempre es una serie sin medir o un error al escribir
 let PU=null,PUt=null;
 const puntos=()=>{let t="";try{t=localStorage.getItem(K)||""}catch{}if(PU&&t===PUt)return PU;PUt=t;const M=new Map();
- for(const s of ses())for(const x of s.ej){const L=sets(x);if(!L.length)continue;const n=nom(x),k=norm(n),w=L.some(z=>z.w>0),z=(w?L.filter(z=>z.w>0):L).reduce((a,z)=>e1(z)>e1(a)?z:a),e=Math.round(e1(z)*10)/10,q=M.get(k)||M.set(k,{n,P:[]}).get(k),u=q.P.at(-1);
-  if(u&&u.f===s.fecha){u.sets.push(...L);if(w&&!u.w||w===u.w&&e>u.e)Object.assign(u,{e,z,w})}else q.P.push({f:s.fecha,e,z,w,sets:[...L],...(s.lig?{lig:1}:{})})}
+ for(const s of ses())for(const x of s.ej){const L=sets(x);if(!L.length)continue;const n=nom(x),k=norm(n),w=L.some(z=>z.w>0),z=(w?L.filter(z=>z.w>0):L).reduce((a,z)=>e1(z)>e1(a)?z:a),e=Math.round(e1(z)*10)/10,q=M.get(k)||M.set(k,{n,P:[]}).get(k),u=q.P.at(-1),C=cal(x);
+  if(u&&u.f===s.fecha){u.sets.push(...L);if(C.length)u.cal=[...(u.cal||[]),...C];if(w&&!u.w||w===u.w&&e>u.e)Object.assign(u,{e,z,w})}else q.P.push({f:s.fecha,e,z,w,sets:[...L],...(C.length?{cal:C}:{}),...(s.lig?{lig:1}:{})})}
  // Se comparan días con el mismo tipo de carga que el último: con peso o sin peso
  for(const q of M.values()){const w=q.P.at(-1).w,V=q.P.filter(p=>p.w===w).map(p=>p.e).sort((a,b)=>a-b),m=V[Math.floor(V.length/2)],[a,b]=w?[.4,2.5]:[.2,5];for(const p of q.P)p.raro=p.w!==w?"tipo":p.e<m*a||p.e>m*b?"lejos":""}
  return PU=M};
@@ -48,7 +52,7 @@ const entrenos=hoy=>{const M=new Map();for(const s of ses()){if(s.fecha>hoy)cont
 const historia=hoy=>ses().filter(s=>s.fecha<=hoy).map(s=>({f:s.fecha,ej:s.ej.map(x=>({n:nom(x),sets:sets(x),...(raro(s.fecha,x)?{raro:1}:{})})).filter(x=>x.sets.length)})).filter(s=>s.ej.length);
 // Tu objetivo en Nutrición
 const objetivo=()=>{try{return JSON.parse(localStorage.getItem("nutricion-jesus")).S.m.obj||""}catch{return""}};
-const ultima=(n,antes)=>{const q=norm(ini(n));for(const s of ses().reverse())if(!s.lig&&(!antes||s.fecha<antes))for(const x of s.ej)if(norm(nom(x))===q&&!raro(s.fecha,x)){const L=sets(x);if(L.length)return{f:s.fecha,sets:L}}return null};
+const ultima=(n,antes)=>{const q=norm(ini(n));for(const s of ses().reverse())if(!s.lig&&(!antes||s.fecha<antes))for(const x of s.ej)if(norm(nom(x))===q&&!raro(s.fecha,x)){const L=sets(x);if(L.length)return{f:s.fecha,sets:L,cal:cal(x)}}return null};
 const reciente=()=>{const s=ses().at(-1);return s?{f:s.fecha,n:nomSes(s),ej:s.ej.length,se:s.ej.reduce((a,x)=>a+sets(x).length,0)}:null};
 // Una sesión de cardio cuenta desde estos minutos. Las más cortas se guardan, pero no suman
 const minCardio=15;
@@ -95,6 +99,6 @@ function records(s,todas){const R=[];if(!s||!s.ej)return R;const A=todas.filter(
   const mejor=L=>L.reduce((a,z)=>!a||e1(z)>e1(a)?z:a,null),z=mejor(L),a=mejor(A.flatMap(o=>o.ej.filter(y=>mismo(y,x)).flatMap(y=>y.sets.filter(z=>z.r>0&&(z.w>0)===w))));if(!a)continue;const p=e1(z)/e1(a)-1;if(p>.002&&p<=.6)R.push({n:nom(x),z,a,p})}
  return R.sort((a,b)=>b.p-a.p)}
 // Lo que resume una sesión: series, volumen (peso por repeticiones) y la vez anterior que hiciste ese mismo día de tu rutina
-const volumenS=s=>Math.round(s.ej.reduce((a,x)=>a+sets(x).reduce((b,z)=>b+z.w*z.r,0),0));
+const volumenS=s=>Math.round(s.ej.reduce((a,x)=>a+sets(x).reduce((b,z)=>b+z.w*z.r+(z.ds||[]).reduce((c,d)=>c+d.w*d.r,0),0),0));
 function cierre(s,todas){const n=norm(nomSes(s)),a=todas.filter(o=>o.fecha<s.fecha&&o.ej.length&&norm(nomSes(o))===n).sort((x,y)=>x.fecha<y.fecha?1:-1)[0];return{se:s.ej.reduce((k,x)=>k+sets(x).length,0),ej:s.ej.length,vol:volumenS(s),R:records(s,todas),a:a?{f:a.fecha,vol:volumenS(a)}:null}}
-return{bloque,semana,maq,ponMaq,discos,ponDiscos,DISCOS,minCardio,marcados,cerrado,antes,planes,e1,puntos,raro,habitual,compara,primera,records,cierre,ses,ponDia,nom,mismo,conocido,rutina,nomDia,nomSes,cambiaSes,cargas,norm,historia,objetivo,K,EL,elegida,elige,inicio,metaPasos,ponMetaPasos,cardio,dias,entrenos,ultima,reciente,conectado,get icono(){return navigator.standalone===true&&!conectado()},oye}})();
+return{sets,cal,marcaS,bloque,semana,maq,ponMaq,discos,ponDiscos,DISCOS,minCardio,marcados,cerrado,antes,planes,e1,puntos,raro,habitual,compara,primera,records,cierre,ses,ponDia,nom,mismo,conocido,rutina,nomDia,nomSes,cambiaSes,cargas,norm,historia,objetivo,K,EL,elegida,elige,inicio,metaPasos,ponMetaPasos,cardio,dias,entrenos,ultima,reciente,conectado,get icono(){return navigator.standalone===true&&!conectado()},oye}})();

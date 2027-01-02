@@ -109,7 +109,7 @@ function verSes(){const d=dia(),W=WK(),es=st.fecha===hoy(),s=deSes(),r=d?RD(d):n
  else{const f=proxima(0,st.fecha);h=`<div class="ent"><small>${cu}</small><b>${libre(st.fecha)}</b><small>Sigue ${esc(RUT[diaDe(f)-1].n)}, ${corta(f)}</small></div>`}
  $("t-c").innerHTML=s&&s.ej.length?`<b>${mar?"En curso: ":"✓ "}${esc(r.n)}</b> · ${s.ej.length} ${s.ej.length===1?"ejercicio":"ejercicios"}, ${s.ej.reduce((a,x)=>a+x.sets.length,0)} series${(n=>n?` · ${n} ${n===1?"récord":"récords"}`:"")(records(s).length)}`:d?`<b>${esc(r.n)}</b> · ${r.ej.length} ejercicios, ${nW(r.ej,W)} series${W&&W.lig?" · semana ligera":""}`:`<b>${libre(st.fecha)}</b> · sigue ${(f=>`${esc(RUT[diaDe(f)-1].n)}, ${corta(f)}`)(proxima(0,st.fecha))}`;
  $("r-c").innerHTML=h;const q=$("entrenar"),hecho=s&&s.ej.length;q.hidden=!es||!!hecho&&!mar;q.textContent=!d?"Entrenar hoy":mar?"Continuar":"Entrenar";q.href=d?"../rutinas/#entrenar":"../rutinas/";q.classList.toggle("pri",!!d)}
-const enMarcha=()=>{try{const T=JSON.parse(localStorage.getItem("rutinas-jesus")).T;return!!T&&T.f===hoy()&&Object.values(T.h||{}).some(a=>a.length)}catch{return false}};
+const enMarcha=()=>{try{const T=JSON.parse(localStorage.getItem("rutinas-jesus")).T;return!!T&&T.f===hoy()&&(Object.values(T.h||{}).some(a=>a.length)||Object.values(T.cl||{}).some(L=>L.some(z=>z.ok)))}catch{return false}};
 // Récord: tu mejor serie de un ejercicio cuando supera a todas tus sesiones anteriores. Se comparan series con el mismo tipo de carga.
 // No cuentan las máquinas asistidas, donde más peso es más ayuda, ni un salto mayor a 60%, que casi siempre es un dato mal escrito
 const e1=ENLACE.e1,records=s=>ENLACE.records(s,ses());
@@ -181,7 +181,7 @@ function llena(f,V,de,pega,K){const a=st.D[f]||{},v={...a,auto:{...a.auto},sync:
 
 /* ---------- sesión del día ---------- */
 const carga=w=>w===0?"peso corporal":w==null?st.fecha<NORMAL?"escribe la carga":"carga por encontrar":n1(w)+" lb";
-const series=x=>x.sets.map(z=>(z.w?n1(z.w)+"×":"")+z.r).join(", ");
+const series=x=>x.sets.map(z=>(z.w?n1(z.w)+"×":"")+z.r+ENLACE.marcaS(z)).join(", ");
 const idSes=()=>{const d=dia();return d===100?sidA():d?claveS(st.S,st.fecha,RD(d).n,d)||st.fecha+"_1":st.fecha+"_0"};
 function proxima(d,desde){let f=desde<ARRANQUE?ARRANQUE:desde;for(let i=0;i<400;i++,f=add(f,1))if(d?diaDe(f)===d:diaDe(f))return f}
 const deSes=()=>{const s=st.S[idSes()];return s&&!s.borrada?s:null},deEj=(s,e)=>s&&s.ej.find(y=>mismo(y,e));
@@ -213,18 +213,20 @@ $("gym").addEventListener("click",e=>{const b=e.target.closest("[data-gym]");if(
  const M={...st.M};if(L.length)M.ng=L.sort().slice(-120);else delete M.ng;guarda("ajustes/metas",M);pinta();if(si)aviso(`Listo. En ${ML[+f.slice(5,7)-1]} tocan ${datosM(mesDe(f)).T.e} entrenamientos.`,5000)});
 const filaSet=(i,k,p,z)=>`<div class="set${k>=p.n?" extra":""}"><span class="num">${k+1}</span><input inputmode="decimal" id="w-${i}-${k}" aria-label="Carga en lb, serie ${k+1}" placeholder="${p.w?p.w+" lb":p.w===0?"corporal":"lb"}" value="${z&&z.w?z.w:""}"><span class="por" aria-hidden="true">×</span><input inputmode="numeric" id="r-${i}-${k}" aria-label="Repeticiones, serie ${k+1}" placeholder="${p.r} reps" value="${z?z.r:""}"><button data-x="${i}-${k}" aria-label="Borrar serie ${k+1}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13M10 11v5.500M14 11v5.500"/></svg></button></div>`;
 // Semana ligera: la sesión lo lleva anotado para no compararla con las demás
-const ligS=(f,v)=>(v&&!v.borrada?v.lig:(ENLACE.semana(f)||{}).lig)?{lig:1}:{},tzS=L=>L.map(z=>[z.w||0,z.r,z.i??null]);
+const ligS=(f,v)=>(v&&!v.borrada?v.lig:(ENLACE.semana(f)||{}).lig)?{lig:1}:{},tzS=L=>L.map(z=>[z.w||0,z.r,z.i??null,z.f?1:0,z.ds||0]);
 // Guarda un ejercicio de la sesión abierta. sets vacío = quitarlo.
 function ponEj(i,sets,rir){const d=dia(),r=RD(d),e=r.ej[i],id=idSes(),v=st.S[id],s=deSes(),x=deEj(s,e);
  if(!sets.length&&!x)return;if(x&&JSON.stringify([tzS(x.sets),x.rir??null])===JSON.stringify([tzS(sets),rir??null]))return;
- const N=x=>norm(nomE(x)),ord=r.ej.map(N),ej=[...(s?s.ej:[]).filter(y=>!mismo(y,e)),...(sets.length?[{s:x?x.s:e.s,...(x&&typeof x.e==="string"?{e:x.e}:!x&&e.e?{e:e.e}:{}),sets,rir:rir??null}]:[])].sort((a,b)=>(ord.indexOf(N(a))+99)%99-(ord.indexOf(N(b))+99)%99);
+ const N=x=>norm(nomE(x)),ord=r.ej.map(N),ej=[...(s?s.ej:[]).filter(y=>!mismo(y,e)),...(sets.length?[{s:x?x.s:e.s,...(x&&typeof x.e==="string"?{e:x.e}:!x&&e.e?{e:e.e}:{}),sets,...(x&&x.cal?{cal:x.cal}:{}),rir:rir??null}]:[])].sort((a,b)=>(ord.indexOf(N(a))+99)%99-(ord.indexOf(N(b))+99)%99);
  guarda("sesiones/"+id,{fecha:st.fecha,d:+id.split("_")[1],n:r.n,...ligS(st.fecha,v),ej,...(ej.length?{}:{borrada:true}),sync:false});if(d===100&&!ej.length)return;cuenta();
  // Actualiza el renglón un poco después, para no quitarle el botón a un toque en curso.
  const n=$("ses").querySelector(`.ej[data-i="${i}"] .nom`),k=$("ses").querySelector(`.ej[data-i="${i}"] .ck`);
  setTimeout(()=>{if(!n||!n.isConnected||idSes()!==id)return;const y=deEj(deSes(),e),t=document.createElement("div");t.innerHTML=cabEj(e,i,plan(e,st.fecha,ses()),y);n.innerHTML=t.lastChild.innerHTML;k.setAttribute("aria-pressed",!!y)},350)}
 function juntaEj(completa){const i=st.ed,d=dia();if(i==null||!d||!$("r-"+i+"-0"))return;const e=RD(d).ej[i],p=plan(e,st.fecha,ses()),sets=[];
- for(let k=0;$("r-"+i+"-"+k);k++){const R=num($("r-"+i+"-"+k).value);let w=num($("w-"+i+"-"+k).value);if(!(R>=1&&R<=200))continue;if(w<0||w>2000)w=null;if(w==null){w=p.w??0;if(completa&&w)$("w-"+i+"-"+k).value=w}const v0=((deEj(deSes(),e)||{}).sets||[])[sets.length];sets.push({w,r:R,...(v0&&v0.i!=null&&v0.w===w&&v0.r===R?{i:v0.i}:{})})}
- const ri=num($("rir-"+i).value);ponEj(i,sets,ri>=0&&ri<=10?ri:null)}
+ for(let k=0;$("r-"+i+"-"+k);k++){const R=num($("r-"+i+"-"+k).value);let w=num($("w-"+i+"-"+k).value);if(!(R>=1&&R<=200))continue;if(w<0||w>2000)w=null;if(w==null){w=p.w??0;if(completa&&w)$("w-"+i+"-"+k).value=w}sets.push({w,r:R})}
+ const ri=num($("rir-"+i).value);ponEj(i,conMarcas(sets,(deEj(deSes(),e)||{}).sets||[]),ri>=0&&ri<=10?ri:null)}
+// Al corregir pesos o repeticiones, cada serie conserva su RIR, su drop set y si fue al fallo
+function conMarcas(L,V){let q=0;return L.map((z,n)=>{const k=V.findIndex((v,j)=>j>=q&&(v.w||0)===z.w&&v.r===z.r),v=k>=0?V[k]:V.length===L.length?V[n]:null;if(k>=0)q=k+1;return v?{...z,...(v.i!=null&&(k>=0||v.f)?{i:v.i}:{}),...(v.f?{f:1}:{}),...(v.ds?{ds:v.ds}:{})}:z})}
 
 /* ---------- Strong ---------- */
 // Qué ejercicio de la rutina se parece más a un nombre de Strong. Lo que dice el aparato pesa menos que el movimiento
@@ -253,7 +255,7 @@ function previa(){const b=$("prev-s"),n=st.imp.length,uno=n<=2,ok=WEB?st.imp:st.
 const firma=x=>norm(nomE(x))+":"+x.sets.map(z=>(z.w||0)+"x"+z.r).join(",");
 const gemela=(s,n)=>{const A=new Set(enlaza(s).map(r=>firma({s:r.x.s,...(r.v!==null?{e:r.v}:{}),sets:r.x.sets}))),L=Object.entries(st.S).filter(([,o])=>o.fecha===s.fecha&&!o.borrada&&o.ej.length);if(L.some(([,o])=>norm(nomS(o))===norm(n)))return null;const g=L.find(([,o])=>o.ej.filter(x=>A.has(firma(x))).length>=Math.max(1,Math.ceil(A.size*.7)));return g?g[0]:null};
 function importa(){const v=[];for(const s of st.imp){if(!WEB&&!s.d)continue;const n=s.d?RUT[s.d-1].n:String(s.nombre||"Entrenamiento").slice(0,40),id=WEB&&gemela(s,n)||claveS(st.S,s.fecha,n,s.d||1);if(!id)continue;const a=st.S[id],ant=a&&!a.borrada?a.ej:[],R=WEB?enlaza(s):null;
-  const ej=s.ej.map((x,i)=>{const y={s:x.s,...(R&&R[i].v!==null?{e:R[i].v}:{}),sets:x.sets},q=ant.find(z=>mismo(y,z));y.rir=x.rir??(q||{}).rir??null;return y});
+  const ej=s.ej.map((x,i)=>{const y={s:x.s,...(R&&R[i].v!==null?{e:R[i].v}:{}),sets:x.sets,...(x.cal?{cal:x.cal}:{})},q=ant.find(z=>mismo(y,z));y.rir=x.rir??(q||{}).rir??null;return y});
   // Strong manda en lo que trae; se conserva el RIR y los ejercicios que solo se anotaron aquí.
   guarda("sesiones/"+id,{fecha:s.fecha,d:+id.split("_")[1],n,...ligS(s.fecha,a),ej:[...ej,...ant.filter(y=>!ej.some(x=>mismo(x,y)))],sync:false});v.push({id,fecha:s.fecha,d:s.d})}
  st.imp=[];st.en={};$("txt").value="";$("csv").value="";$("prev-s").innerHTML="";abrePega(false);if(!v.length)return;for(const x of v)if(x.d)fijaRut(x.fecha,x.d);st.fecha=v[0].fecha;st.dsel=v[0].d||100;st.sid=v[0].id;st.ed=null;pinta();aviso(v.length===1?"Sesión guardada":`${v.length} sesiones guardadas, ${(F=>F[0]===F.at(-1)?"del "+corta(F[0]):`del ${corta(F[0])} al ${corta(F.at(-1))}`)(v.map(x=>x.fecha).sort())}. Ya cuentan en Progreso.`,v.length===1?4000:9000);if(v.length===1&&st.S[v[0].id].ej.length)cierraSes(st.S[v[0].id])}

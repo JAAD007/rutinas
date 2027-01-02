@@ -83,8 +83,11 @@ function filasCsv(t,sep){const R=[];let r=[],c="",q=false;for(let i=0;i<t.length
 const diaNombre=n=>{const x=norm(n),r=RUT.find(r=>x===norm(r.n))||RUT.filter(r=>(" "+x+" ").includes(" "+norm(r.n)+" ")).sort((a,b)=>b.n.length-a.n.length)[0]||(HAYE?null:RUT.find(r=>x.includes(norm(r.n))));return r?r.d:0};
 function agrupa(sets){ // sets: {fecha,nombre,ej,w,r,rir,fix}
  const S=new Map();for(const s of sets){const k=s.fecha+"|"+s.nombre;if(!S.has(k))S.set(k,{fecha:s.fecha,nombre:s.nombre,ej:new Map()});
-  const E=S.get(k).ej;if(!E.has(s.ej))E.set(s.ej,{s:s.ej,sets:[],rir:null,fix:false});const e=E.get(s.ej);e.sets.push({w:s.w,r:s.r});if(s.rir!=null)e.rir=s.rir;if(s.fix)e.fix=true}
- return[...S.values()].map(x=>{const ej=[...x.ej.values()];let d=diaNombre(x.nombre);
+  const E=S.get(k).ej;if(!E.has(s.ej))E.set(s.ej,{s:s.ej,sets:[],rir:null,fix:false});const e=E.get(s.ej);
+  // W calentamiento, D drop set pegado a la serie anterior, F al fallo
+  if(s.t==="w"){(e.cal=e.cal||[]).push({w:s.w,r:s.r});continue}if(s.t==="d"&&e.sets.length){const z=e.sets.at(-1);(z.ds=z.ds||[]).push({w:s.w,r:s.r});continue}
+  e.sets.push({w:s.w,r:s.r,...(s.t==="f"?{i:0,f:1}:{})});if(s.rir!=null)e.rir=s.rir;if(s.fix)e.fix=true}
+ return[...S.values()].map(x=>{const ej=[...x.ej.values()].filter(e=>e.sets.length);let d=diaNombre(x.nombre);
   if(!d){let best=0;for(const r of RUT){const n=ej.filter(e=>r.ej.some(y=>mismo(y,e))).length;if(n>best){best=n;d=r.d}}}
   return{fecha:x.fecha,d,nombre:x.nombre,ej}}).filter(x=>x.ej.length).sort((a,b)=>a.fecha<b.fecha?1:-1)}
 function leeStrong(t,o={}){const fix=o.fix!==false,u0=o.uni||"lb";t=t.replace(/^\ufeff/,"").replace(/\u00a0/g," ");
@@ -94,10 +97,10 @@ function leeStrong(t,o={}){const fix=o.fix!==false,u0=o.uni||"lb";t=t.replace(/^
   const col=(...n)=>h.findIndex(x=>n.some(y=>x===y||x.startsWith(y+" ")));
   const cF=col("date","fecha"),cN=col("workout name","nombre del entrenamiento"),cE=col("exercise name","nombre del ejercicio"),cS=col("set order","orden"),cW=h.findIndex(x=>/^(weight|peso)( |$)/.test(x)&&!/unit|unidad/.test(x)),cR=col("reps","repeticiones"),cP=col("rpe"),cU=h.findIndex(x=>/unit|unidad/.test(x)&&/weight|peso/.test(x));
   const uh=/\bkgs?\b/.test(h[cW]||"")?"kg":/\blbs?\b/.test(h[cW]||"")?"lb":u0,sets=[];
-  for(const f of F){if(f.length<3)continue;const ord=(f[cS]||"").trim();if(ord&&!/^(\d+|d|f)$/i.test(ord))continue;const r=num(f[cR]);if(!r)continue;
+  for(const f of F){if(f.length<3)continue;const ord=(f[cS]||"").trim();if(ord&&!/^(\d+|[wdf])$/i.test(ord))continue;const r=num(f[cR]);if(!r)continue;
    const fe=fechaDe(f[cF]||"");if(!fe||(o.desde&&fe<o.desde))continue;
    const uf=cU>=0&&f[cU]?(/kg/i.test(f[cU])?"kg":"lb"):uh,a=aLb(num(f[cW])||0,uf,fix),p=cP>=0?num(f[cP]):null;
-   sets.push({fecha:fe,nombre:f[cN]||"Entrenamiento",ej:f[cE].trim(),w:a.w,fix:a.fix,r,rir:p?Math.max(0,10-p):null})}
+   sets.push({fecha:fe,nombre:f[cN]||"Entrenamiento",ej:f[cE].trim(),w:a.w,fix:a.fix,r,rir:p?Math.max(0,10-p):null,...(/^[wdf]$/i.test(ord)?{t:ord.toLowerCase()}:{})})}
   return agrupa(sets)}
  const sets=[],L=t.split("\n").map(x=>x.trim());let nombre=null,fecha=null,buf=[],ej=null,ini=0;
  // Un texto puede traer varios entrenamientos seguidos: cada uno empieza con su nombre y su fecha
@@ -107,9 +110,10 @@ function leeStrong(t,o={}){const fix=o.fix!==false,u0=o.uni||"lb";t=t.replace(/^
   const m=l.match(re),b=!m&&l.match(rb);
   if(m||b){if(!ej){ej=[...buf].reverse().find(x=>x&&(TODOS.has(norm(x))||HAYE&&ENLACE.conocido(x)!==null));
      if(!ej){while(buf.at(-1)==="")buf.pop();ej=buf.slice(buf.lastIndexOf("")+1)[0]}buf=[]}
-   if(!ej||/^[wcp]/i.test((m||b)[1])||/\[\s*(calentamiento|warm)/i.test(l))continue; // P1, W1, C1: calentamiento
-   if(m){const a=aLb(num(m[2])||0,m[3]?(/kg/i.test(m[3])?"kg":"lb"):u0,fix),p=num(m[5]);sets.push({ej,w:a.w,fix:a.fix,r:+m[4],rir:p?Math.max(0,10-p):null})}
-   else sets.push({ej,w:0,r:+b[2],rir:null});
+   if(!ej)continue;
+   const q=(m||b)[1],tp=/^[wcp]/i.test(q)||/\[\s*(calentamiento|warm)/i.test(l)?"w":/^d/i.test(q)||/\[\s*drop/i.test(l)?"d":/^f/i.test(q)||/\[\s*(fail|fallo|al fallo)/i.test(l)?"f":"",T=tp?{t:tp}:{}; // P1, W1, C1: calentamiento
+   if(m){const a=aLb(num(m[2])||0,m[3]?(/kg/i.test(m[3])?"kg":"lb"):u0,fix),p=num(m[5]);sets.push({ej,w:a.w,fix:a.fix,r:+m[4],rir:p?Math.max(0,10-p):null,...T})}
+   else sets.push({ej,w:0,r:+b[2],rir:null,...T});
    continue}
   if(/^https?:/.test(l))continue;
   const f=fechaDe(l);if(!fecha&&f){fecha=f;continue}

@@ -1,6 +1,6 @@
 // Abre al instante la copia guardada, con o sin conexión. El navegador busca una versión nueva cada vez que entras.
-const COPIA='rj-registro-dbeeca8efe';
-const ARCHIVOS=["./", "marco.js?v=dbeeca8efe", "almacen.js?v=dbeeca8efe", "enlace.js?v=dbeeca8efe", "nube.js?v=dbeeca8efe", "ejercicios.js?v=dbeeca8efe", "logic.js?v=dbeeca8efe", "plan.js?v=dbeeca8efe", "respaldo.js?v=dbeeca8efe", "app.js?v=dbeeca8efe", "conecta.js?v=dbeeca8efe", "manifest.webmanifest", "mancuerna-180.png", "mancuerna-192.png", "letra.woff2"];
+const COPIA='rj-registro-95d46d1e36';
+const ARCHIVOS=["./", "marco.js?v=95d46d1e36", "almacen.js?v=95d46d1e36", "enlace.js?v=95d46d1e36", "nube.js?v=95d46d1e36", "ejercicios.js?v=95d46d1e36", "logic.js?v=95d46d1e36", "plan.js?v=95d46d1e36", "respaldo.js?v=95d46d1e36", "app.js?v=95d46d1e36", "conecta.js?v=95d46d1e36", "manifest.webmanifest", "mancuerna-180.png", "mancuerna-192.png", "letra.woff2"];
 self.addEventListener('install',ev=>{self.skipWaiting();ev.waitUntil(caches.open(COPIA).then(c=>c.addAll(ARCHIVOS.map(f=>new Request(f,{cache:'reload'})))))});
 self.addEventListener('activate',ev=>ev.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('rj-registro-')&&k!==COPIA).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 const guardado=r=>caches.open(COPIA).then(c=>c.match(r));
