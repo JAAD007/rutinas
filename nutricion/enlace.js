@@ -80,8 +80,8 @@ const cargas=()=>(todo().ajustes||{}).cargas||{};
 // r.blq: {ini: lunes en que empezó, n: semanas en total, lig: semana ligera "fin", "ini" o "no", per: 1 si las repeticiones bajan por semanas}
 const isoD=n=>new Date(n*864e5).toISOString().slice(0,10),lunD=n=>n-(n+3)%7;
 const bloque=r=>{const b=r&&r.blq;if(!b||b.off||!F.test(b.ini))return null;return{ini:isoD(lunD(nD(b.ini))),n:Math.max(4,Math.min(16,Math.round(+b.n)||8)),lig:["ini","fin","no"].includes(b.lig)?b.lig:"fin",per:b.per?1:0}};
-// fr: qué parte del camino llevas, de 0 a 1, sin contar la semana ligera
-const semana=(f,r)=>{const B=bloque(r===undefined?rutina():r);if(!B)return null;const k=Math.floor((nD(f)-nD(B.ini))/7);if(k<0)return null;const s=k%B.n,W=B.n-(B.lig==="no"?0:1),w=Math.min(W-1,Math.max(0,s-(B.lig==="ini"?1:0)));return{s:s+1,n:B.n,lig:B.lig==="fin"&&s===B.n-1||B.lig==="ini"&&s===0,per:B.per,fr:W>1?w/(W-1):0,v:Math.floor(k/B.n)+1,ini:isoD(nD(B.ini)+(k-s)*7)}};
+// fr: qué parte del camino llevas, de 0 a 1, sin contar la semana ligera. nada: sin semana ligera ni repeticiones que bajan, todas las semanas son iguales
+const semana=(f,r)=>{const B=bloque(r===undefined?rutina():r);if(!B)return null;const k=Math.floor((nD(f)-nD(B.ini))/7);if(k<0)return null;const s=k%B.n,W=B.n-(B.lig==="no"?0:1),w=Math.min(W-1,Math.max(0,s-(B.lig==="ini"?1:0)));return{s:s+1,n:B.n,lig:B.lig==="fin"&&s===B.n-1||B.lig==="ini"&&s===0,per:B.per,fr:W>1?w/(W-1):0,v:Math.floor(k/B.n)+1,ini:isoD(nD(B.ini)+(k-s)*7),...(B.lig==="no"&&!B.per?{nada:1}:{})}};
 // Lo que sabes de cada máquina: nota, salto de peso (s) y barra (b). Y los discos de tu gimnasio. Viajan con tus metas
 const metasA=()=>(todo().ajustes||{}).metas||{};
 const maq=id=>{const m=(metasA().mq||{})[id];return m&&typeof m==="object"?m:{}};

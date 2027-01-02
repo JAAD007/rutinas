@@ -102,7 +102,7 @@ ${z&&z.falta.length?`<p class="mut" style="margin-bottom:14px">El periodo del ${
 $("s-e").addEventListener("click",e=>{const b=e.target.closest("[data-falta]");if(!b)return;suelta();st.fecha=b.dataset.falta;st.dsel=0;st.ed=null;cierra();pinta();abreEn(b.dataset.q,"auto")});
 // Entrenamiento: lo que toca o lo que ya hiciste, y tus récords
 const TROFEO='<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 14v4M8 20h8"/></svg>',pcz=z=>z.w?`${n1(z.w)}\u00a0lb\u00a0×\u00a0${z.r}`:`${z.r}\u00a0reps`;
-const WK=()=>st.dsel!==100&&ENLACE.semana(st.fecha)||null,nW=(L,W)=>L.reduce((a,e)=>a+(W&&W.lig?Math.max(1,Math.ceil(e.n/2)):e.n),0),tW=W=>W?`${W.lig?"Semana ligera":"Semana"}, ${W.s} de ${W.n}`:"";
+const WK=()=>st.dsel!==100&&ENLACE.semana(st.fecha)||null,nW=(L,W)=>L.reduce((a,e)=>a+(W&&W.lig?Math.max(1,Math.ceil(e.n/2)):e.n),0),tW=W=>W&&!W.nada?`${W.lig?"Semana ligera":"Semana"}, ${W.s} de ${W.n}`:"";
 function verSes(){const d=dia(),W=WK(),es=st.fecha===hoy(),s=deSes(),r=d?RD(d):null,cu=es?"Hoy":"Ese día",mar=es&&enMarcha();let h;
  if(s&&s.ej.length){const R=records(s),se=s.ej.reduce((a,x)=>a+x.sets.length,0),n=r.ej.filter(e=>deEj(s,e)).length;h=`<div class="ent"><small>${cu}, ${mar?"en curso":"hecho"}</small><b>${mar?"":"✓ "}${esc(r.n)}</b><small>${d===100?s.ej.length+(s.ej.length===1?" ejercicio":" ejercicios"):`${n} de ${r.ej.length} ejercicios`}, ${se} ${se===1?"serie":"series"}</small>${W&&W.lig?`<small>${tW(W)}</small>`:""}</div>${cajaRec(R)}`}
  else if(d)h=`<div class="ent"><small>${es?"Hoy toca":st.fecha>hoy()?"Toca":"Tocaba"}</small><b>${esc(r.n)}</b><small>${r.ej.length} ejercicios, ${nW(r.ej,W)} series</small>${W?`<small>${tW(W)}</small>`:""}</div>`;

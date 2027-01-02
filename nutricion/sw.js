@@ -1,6 +1,6 @@
 // Abre al instante la copia guardada, con o sin conexión. El navegador busca una versión nueva cada vez que entras.
-const COPIA='rj-nutricion-eff694ffa4';
-const ARCHIVOS=["./", "marco.js?v=eff694ffa4", "enlace.js?v=eff694ffa4", "nube.js?v=eff694ffa4", "calculo.js?v=eff694ffa4", "tendencia.js?v=eff694ffa4", "consolidado.js?v=eff694ffa4", "app.js?v=eff694ffa4", "manifest.webmanifest", "mancuerna-180.png", "mancuerna-192.png", "letra.woff2"];
+const COPIA='rj-nutricion-46eb34ed32';
+const ARCHIVOS=["./", "marco.js?v=46eb34ed32", "enlace.js?v=46eb34ed32", "nube.js?v=46eb34ed32", "calculo.js?v=46eb34ed32", "tendencia.js?v=46eb34ed32", "consolidado.js?v=46eb34ed32", "app.js?v=46eb34ed32", "manifest.webmanifest", "mancuerna-180.png", "mancuerna-192.png", "letra.woff2"];
 self.addEventListener('install',ev=>{self.skipWaiting();ev.waitUntil(caches.open(COPIA).then(c=>c.addAll(ARCHIVOS.map(f=>new Request(f,{cache:'reload'})))))});
 self.addEventListener('activate',ev=>ev.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('rj-nutricion-')&&k!==COPIA).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 const guardado=r=>caches.open(COPIA).then(c=>c.match(r));
